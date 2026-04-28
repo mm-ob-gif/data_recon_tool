@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Member Reconciler · GMC · GPA · GTL · OPD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F1E7;
+    --bg-soft: #EFE8DA;
+    --surface: #FFFFFF;
+    --ink: #1A1714;
+    --ink-soft: #5C5650;
+    --ink-muted: #8B8479;
+    --line: #E2D9C7;
+    --line-strong: #C9BEA8;
+    --accent: #B8442C;
+    --accent-soft: #F4DCD2;
+    --green: #4A6B3F;
+    --green-soft: #DCE8D5;
+    --amber: #C9881C;
+    --amber-soft: #F4E4C5;
+    --slate: #3A4754;
+    --slate-soft: #D8DEE3;
+    --shadow-sm: 0 1px 2px rgba(26,23,20,0.04), 0 0 0 1px rgba(26,23,20,0.04);
+    --shadow-md: 0 4px 16px rgba(26,23,20,0.06), 0 0 0 1px rgba(26,23,20,0.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--ink); font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.5; min-height: 100vh; }
+  body { background-image: radial-gradient(circle at 100% 0%, rgba(184,68,44,0.04), transparent 50%), radial-gradient(circle at 0% 100%, rgba(74,107,63,0.04), transparent 50%); }
+
+  /* Layout */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 28px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 36px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .brand h1 { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: -0.01em; color: var(--ink); }
+  .brand h1 em { font-style: italic; color: var(--accent); }
+  .brand p { color: var(--ink-soft); font-size: 14px; margin-top: 8px; max-width: 560px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 100px; font-size: 12px; font-weight: 500; color: var(--ink-soft); letter-spacing: 0.02em; text-transform: uppercase; }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  /* Sections */
+  section { margin-bottom: 40px; }
+  .section-label { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 18px; color: var(--ink-soft); margin-bottom: 14px; display: flex; align-items: baseline; gap: 12px; }
+  .section-label .num { font-family: 'Manrope', sans-serif; font-style: normal; font-weight: 600; font-size: 11px; letter-spacing: 0.15em; color: var(--accent); padding: 3px 8px; border: 1px solid var(--accent); border-radius: 3px; }
+
+  /* Drop zone */
+  .dropzone { background: var(--surface); border: 2px dashed var(--line-strong); border-radius: 12px; padding: 56px 32px; text-align: center; cursor: pointer; transition: all 0.18s ease; position: relative; }
+  .dropzone:hover, .dropzone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone-icon { width: 48px; height: 48px; margin: 0 auto 16px; color: var(--ink-soft); }
+  .dropzone h3 { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 26px; margin-bottom: 6px; color: var(--ink); }
+  .dropzone p { color: var(--ink-soft); font-size: 14px; }
+  .dropzone .hint { margin-top: 14px; font-size: 12px; color: var(--ink-muted); }
+  .dropzone input { display: none; }
+
+  /* File cards */
+  .files { display: flex; flex-direction: column; gap: 14px; }
+  .file-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; box-shadow: var(--shadow-sm); transition: box-shadow 0.18s; }
+  .file-card:hover { box-shadow: var(--shadow-md); }
+  .file-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+  .file-name { font-size: 13px; color: var(--ink-muted); font-family: 'SF Mono', Menlo, monospace; word-break: break-all; max-width: 60%; }
+  .file-meta { display: flex; gap: 16px; align-items: center; font-size: 13px; color: var(--ink-soft); }
+  .file-meta strong { color: var(--ink); font-weight: 600; }
+  .remove-btn { background: none; border: 1px solid var(--line); color: var(--ink-muted); width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .remove-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .file-controls { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .file-controls { grid-template-columns: 1fr 1fr; } }
+  .field label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); font-family: inherit; font-size: 14px; color: var(--ink); transition: border-color 0.15s; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+  .field input.benefit { font-weight: 600; }
+  .file-extra { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .checkbox { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); cursor: pointer; user-select: none; }
+  .checkbox input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .file-error { margin-top: 10px; padding: 8px 12px; background: var(--accent-soft); border-left: 3px solid var(--accent); font-size: 13px; color: var(--accent); border-radius: 4px; }
+
+  /* Action bar */
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 24px; flex-wrap: wrap; }
+  .btn { font-family: inherit; font-size: 14px; font-weight: 600; padding: 12px 22px; border-radius: 8px; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 8px; letter-spacing: 0.01em; }
+  .btn-primary { background: var(--ink); color: var(--bg); }
+  .btn-primary:hover { background: var(--accent); }
+  .btn-primary:disabled { background: var(--line-strong); color: var(--ink-muted); cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--ink-soft); border-color: var(--line-strong); }
+  .btn-ghost:hover { background: var(--surface); color: var(--ink); border-color: var(--ink-soft); }
+  .actions-note { font-size: 13px; color: var(--ink-muted); font-style: italic; margin-left: auto; }
+
+  /* Results */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); margin-bottom: 6px; }
+  .stat-value { font-family: 'Instrument Serif', serif; font-size: 36px; line-height: 1; color: var(--ink); }
+  .stat-sub { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
+  .stat.accent { background: linear-gradient(135deg, var(--ink) 0%, #2A2520 100%); color: var(--bg); border-color: var(--ink); }
+  .stat.accent .stat-label, .stat.accent .stat-sub { color: rgba(246,241,231,0.7); }
+  .stat.accent .stat-value { color: var(--bg); }
+
+  /* Breakdown chips */
+  .breakdown { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 100px; font-size: 13px; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip strong { font-weight: 600; }
+
+  /* Table */
+  .table-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-sm); }
+  .table-head-bar { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--bg-soft); }
+  .table-head-bar h4 { font-family: 'Instrument Serif', serif; font-size: 20px; font-weight: 400; }
+  .filter-input { padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); font-family: inherit; font-size: 13px; min-width: 220px; }
+  .filter-input:focus { outline: none; border-color: var(--accent); }
+  .filter-select { padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); font-family: inherit; font-size: 13px; cursor: pointer; }
+  .table-scroll { overflow-x: auto; max-height: 540px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  th { text-align: left; padding: 10px 14px; font-weight: 600; color: var(--ink-soft); border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--ink); }
+  tbody tr:hover { background: var(--bg); }
+  tbody tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 100px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .empty-cell { color: var(--ink-muted); font-style: italic; }
+  .table-foot { padding: 12px 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-muted); background: var(--bg-soft); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  /* Errors / messages */
+  .alert { padding: 14px 18px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .alert-warn { background: var(--amber-soft); border-left: 3px solid var(--amber); color: #6B4810; }
+  .alert-err { background: var(--accent-soft); border-left: 3px solid var(--accent); color: #6B2010; }
+  .alert strong { font-weight: 600; }
+
+  /* Footer */
+  footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  footer a { color: var(--ink-soft); }
+
+  /* Loading */
+  .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <noscript>
+    <div style="background:#B8442C; color:#fff; padding:20px; border-radius:8px; margin-bottom:20px;">
+      <strong>JavaScript is disabled in your browser.</strong> This tool needs JavaScript to read Excel files. Please enable JavaScript in your browser settings, or open this page in a different browser (Chrome, Edge, Firefox, or Safari).
+    </div>
+  </noscript>
+
+  <header>
+    <div class="brand">
+      <h1>Member <em>Reconciler</em></h1>
+      <p>Upload member rosters from any number of benefit policies. Match by Employee ID and Email, see who's in which policy, and download a single consolidated workbook.</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+      <div class="badge" id="status-badge">Checking browser…</div>
+      <button id="selftest-btn" style="background:transparent; border:1px solid var(--line-strong); color:var(--ink-soft); padding:6px 14px; border-radius:100px; font-family:inherit; font-size:12px; font-weight:500; cursor:pointer; letter-spacing:0.02em; text-transform:uppercase; transition:all 0.15s;">Test on this device</button>
+    </div>
+  </header>
+
+  <div id="selftest-results" class="hidden" style="background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:20px 24px; margin-bottom:32px; box-shadow:var(--shadow-sm);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; flex-wrap:wrap;">
+      <h3 style="font-family:'Instrument Serif',serif; font-weight:400; font-size:22px;">Self-test results</h3>
+      <div style="display:flex; gap:8px;">
+        <button id="copy-diag-btn" style="background:transparent; border:1px solid var(--line-strong); color:var(--ink-soft); padding:5px 12px; border-radius:6px; font-family:inherit; font-size:12px; cursor:pointer;">Copy diagnostics</button>
+        <button id="close-selftest-btn" style="background:transparent; border:1px solid var(--line-strong); color:var(--ink-soft); padding:5px 12px; border-radius:6px; font-family:inherit; font-size:12px; cursor:pointer;">Close</button>
+      </div>
+    </div>
+    <div id="selftest-list" style="display:flex; flex-direction:column; gap:8px; font-size:14px;"></div>
+    <div id="selftest-summary" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-soft);"></div>
+  </div>
+
+  <section id="upload-section">
+    <div class="section-label"><span class="num">01</span> Upload member files</div>
+    <label class="dropzone" id="dropzone" for="file-input">
+      <svg class="dropzone-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+      <h3>Drop Excel files here</h3>
+      <p>or click to browse — add as many as you like (GMC, GPA, GTL, OPD, …)</p>
+      <div class="hint">Supports .xlsx and .csv · Files are processed locally and never leave your device</div>
+      <input type="file" id="file-input" multiple accept=".xlsx,.csv">
+    </label>
+  </section>
+
+  <section id="files-section" class="hidden">
+    <div class="section-label"><span class="num">02</span> Review &amp; label each file</div>
+    <div class="files" id="files-list"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="reconcile-btn">
+        <span>Reconcile members</span>
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+      </button>
+      <button class="btn btn-ghost" id="reset-btn">Start over</button>
+      <span class="actions-note">Match key: Employee ID (case-insensitive)</span>
+    </div>
+  </section>
+
+  <section id="results-section" class="hidden">
+    <div class="section-label"><span class="num">03</span> Reconciled view</div>
+    <div id="alerts"></div>
+    <div class="stats" id="stats"></div>
+    <div class="breakdown" id="breakdown"></div>
+
+    <div id="bg-section" class="hidden" style="margin-bottom: 28px;">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <h4 style="font-family:'Instrument Serif',serif; font-weight:400; font-size:22px;">Benefit Groups <span id="bg-count" style="font-size:14px; color:var(--ink-muted); font-family:'Manrope',sans-serif;"></span></h4>
+        <span style="font-size:12px; color:var(--ink-muted); font-style:italic;">Each group = a unique combination of benefits and sum insured amounts</span>
+      </div>
+      <div class="table-wrap" style="margin-bottom:0;">
+        <div class="table-scroll" id="bg-table-scroll" style="max-height:300px;"></div>
+      </div>
+    </div>
+
+    <div class="actions" style="margin-bottom: 20px;">
+      <button class="btn btn-primary" id="download-btn">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+        <span>Download consolidated workbook</span>
+      </button>
+      <span class="actions-note" id="download-note"></span>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-head-bar">
+        <h4>Consolidated members</h4>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select class="filter-select" id="status-filter"><option value="">All statuses</option></select>
+          <select class="filter-select" id="bg-filter"><option value="">All benefit groups</option></select>
+          <input type="text" class="filter-input" id="search-input" placeholder="Search name, EID, email…">
+        </div>
+      </div>
+      <div class="table-scroll" id="table-scroll"></div>
+      <div class="table-foot" id="table-foot"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Member Reconciler · Built for HR / Insurance ops · v2.3 · Benefit-level only</span>
+    <span>Tip: bookmark this page or save the file locally to use anytime.</span>
+  </footer>
+
+  <div id="browser-error" class="hidden" style="position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); max-width:480px; background:#FFFFFF; border:1px solid var(--accent); border-top:4px solid var(--accent); padding:24px 28px; border-radius:10px; box-shadow:0 12px 40px rgba(0,0,0,0.15); z-index:9999;">
+    <strong style="color:var(--accent); display:block; margin-bottom:10px; font-size:16px;">⚠ Your browser is too old</strong>
+    <p style="color:var(--ink-soft); margin-bottom:8px;">This tool needs a modern browser to read Excel files. Please update to a recent version of:</p>
+    <p style="color:var(--ink); margin-bottom:8px;"><strong>Chrome 80+</strong>, <strong>Edge 80+</strong>, <strong>Firefox 113+</strong>, or <strong>Safari 16.4+</strong>.</p>
+    <p style="color:var(--ink-muted); font-size:12px;">All of these were released in 2020 or later. Most modern browsers will work.</p>
+  </div>
+
+</div>
+
+<script>
+// =============================================================
+// EMBEDDED MINI XLSX LIBRARY (pure JS, zero dependencies)
+// Reads .xlsx files via native ZIP parsing + DecompressionStream
+// Writes .xlsx files via native CompressionStream + ZIP packing
+// =============================================================
+async function inflateRaw(data) {
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter(); writer.write(data); writer.close();
+  const reader = ds.readable.getReader();
+  const chunks = []; let total = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    chunks.push(value); total += value.length;
+  }
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { out.set(c, off); off += c.length; }
+  return out;
+}
+async function deflateRaw(data) {
+  const cs = new CompressionStream('deflate-raw');
+  const writer = cs.writable.getWriter(); writer.write(data); writer.close();
+  const reader = cs.readable.getReader();
+  const chunks = []; let total = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    chunks.push(value); total += value.length;
+  }
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { out.set(c, off); off += c.length; }
+  return out;
+}
+const _CRC_T = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(data) {
+  let c = 0xffffffff;
+  for (let i = 0; i < data.length; i++) c = _CRC_T[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+async function readZip(arrayBuffer) {
+  const buf = arrayBuffer instanceof ArrayBuffer ? arrayBuffer : arrayBuffer.buffer;
+  const dv = new DataView(buf);
+  const len = buf.byteLength;
+  let eocd = -1;
+  const min = Math.max(0, len - 65557);
+  for (let i = len - 22; i >= min; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd === -1) throw new Error('Not a valid ZIP/XLSX file');
+  const cdEntries = dv.getUint16(eocd + 10, true);
+  const cdOffset = dv.getUint32(eocd + 16, true);
+  const files = {};
+  let pos = cdOffset;
+  const td = new TextDecoder('utf-8');
+  for (let i = 0; i < cdEntries; i++) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) throw new Error('Bad central directory');
+    const compMethod = dv.getUint16(pos + 10, true);
+    const compSize = dv.getUint32(pos + 20, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const lhOffset = dv.getUint32(pos + 42, true);
+    const name = td.decode(new Uint8Array(buf, pos + 46, nameLen));
+    const lhNameLen = dv.getUint16(lhOffset + 26, true);
+    const lhExtraLen = dv.getUint16(lhOffset + 28, true);
+    const dataOff = lhOffset + 30 + lhNameLen + lhExtraLen;
+    const compData = new Uint8Array(buf, dataOff, compSize);
+    let data;
+    if (compMethod === 0) data = compData;
+    else if (compMethod === 8) data = await inflateRaw(compData);
+    else throw new Error('Unsupported compression: ' + compMethod);
+    files[name] = data;
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+
+class ZipWriter {
+  constructor() { this.entries = []; this.te = new TextEncoder(); }
+  async add(filename, content) {
+    let data;
+    if (typeof content === 'string') data = this.te.encode(content);
+    else if (content instanceof Uint8Array) data = content;
+    else data = new Uint8Array(content);
+    const crc = crc32(data);
+    const uncompSize = data.length;
+    let stored, method;
+    if (uncompSize > 0) {
+      const deflated = await deflateRaw(data);
+      if (deflated.length < uncompSize) { stored = deflated; method = 8; }
+      else { stored = data; method = 0; }
+    } else { stored = data; method = 0; }
+    this.entries.push({ filename, data: stored, crc, uncompSize, method });
+  }
+  finalize() {
+    const te = this.te;
+    const parts = []; let offset = 0; const cdParts = [];
+    for (const e of this.entries) {
+      const nameBytes = te.encode(e.filename);
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0, true); dv.setUint16(8, e.method, true);
+      dv.setUint16(10, 0, true); dv.setUint16(12, 0x21, true);
+      dv.setUint32(14, e.crc, true); dv.setUint32(18, e.data.length, true);
+      dv.setUint32(22, e.uncompSize, true); dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      parts.push(lh); parts.push(e.data);
+      e._offset = offset;
+      offset += lh.length + e.data.length;
+    }
+    let cdSize = 0;
+    for (const e of this.entries) {
+      const nameBytes = te.encode(e.filename);
+      const cd = new Uint8Array(46 + nameBytes.length);
+      const dv = new DataView(cd.buffer);
+      dv.setUint32(0, 0x02014b50, true); dv.setUint16(4, 20, true);
+      dv.setUint16(6, 20, true); dv.setUint16(8, 0, true);
+      dv.setUint16(10, e.method, true); dv.setUint16(12, 0, true);
+      dv.setUint16(14, 0x21, true); dv.setUint32(16, e.crc, true);
+      dv.setUint32(20, e.data.length, true); dv.setUint32(24, e.uncompSize, true);
+      dv.setUint16(28, nameBytes.length, true); dv.setUint16(30, 0, true);
+      dv.setUint16(32, 0, true); dv.setUint16(34, 0, true);
+      dv.setUint16(36, 0, true); dv.setUint32(38, 0, true);
+      dv.setUint32(42, e._offset, true);
+      cd.set(nameBytes, 46);
+      cdParts.push(cd); cdSize += cd.length;
+    }
+    const cdOffset = offset;
+    const eocd = new Uint8Array(22);
+    const dv = new DataView(eocd.buffer);
+    dv.setUint32(0, 0x06054b50, true);
+    dv.setUint16(4, 0, true); dv.setUint16(6, 0, true);
+    dv.setUint16(8, this.entries.length, true);
+    dv.setUint16(10, this.entries.length, true);
+    dv.setUint32(12, cdSize, true); dv.setUint32(16, cdOffset, true);
+    dv.setUint16(20, 0, true);
+    const totalLen = offset + cdSize + eocd.length;
+    const out = new Uint8Array(totalLen);
+    let p = 0;
+    for (const part of parts) { out.set(part, p); p += part.length; }
+    for (const cd of cdParts) { out.set(cd, p); p += cd.length; }
+    out.set(eocd, p);
+    return out;
+  }
+}
+
+function colLetterToIndex(letters) {
+  let n = 0;
+  for (let i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
+  return n - 1;
+}
+function colIndexToLetter(idx) {
+  let n = idx + 1, s = '';
+  while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+const DATE_FMT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 30, 32, 33, 34, 45, 46, 47, 78, 79, 80, 81]);
+function decodeXmlText(s) {
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10))).replace(/&amp;/g, '&');
+}
+function escapeXml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+function parseStyles(xml) {
+  const out = []; const customFmts = {};
+  if (!xml) return out;
+  const numFmtMatches = xml.matchAll(/<numFmt[^/>]*\/>/g);
+  for (const m of numFmtMatches) {
+    const idMatch = m[0].match(/numFmtId="(\d+)"/);
+    const codeMatch = m[0].match(/formatCode="([^"]*)"/);
+    if (idMatch && codeMatch) {
+      const id = parseInt(idMatch[1]); const code = codeMatch[1];
+      if (/[ymdhs]/i.test(code) && !/^[0#.,\s$%-]+$/.test(code)) customFmts[id] = true;
+    }
+  }
+  const cellXfsMatch = xml.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/);
+  if (!cellXfsMatch) return out;
+  const xfMatches = cellXfsMatch[1].matchAll(/<xf[^/>]*\/?>/g);
+  for (const m of xfMatches) {
+    const idMatch = m[0].match(/numFmtId="(\d+)"/);
+    const id = idMatch ? parseInt(idMatch[1]) : 0;
+    out.push({ numFmtId: id, isDate: DATE_FMT_IDS.has(id) || customFmts[id] });
+  }
+  return out;
+}
+function parseSharedStrings(xml) {
+  const result = []; if (!xml) return result;
+  const siMatches = xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g);
+  for (const m of siMatches) {
+    const tMatches = m[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g);
+    let text = '';
+    for (const tm of tMatches) text += decodeXmlText(tm[1]);
+    result.push(text);
+  }
+  return result;
+}
+function excelSerialToDateStr(serial) {
+  const ms = (serial - 25569) * 86400 * 1000;
+  const d = new Date(ms);
+  if (isNaN(d.getTime())) return String(serial);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+function parseSheet(xml, sharedStrings, styles) {
+  const rows = []; if (!xml) return rows;
+  const sdMatch = xml.match(/<sheetData\b[^>]*>([\s\S]*?)<\/sheetData>/);
+  if (!sdMatch) return rows;
+  const rowMatches = sdMatch[1].matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g);
+  for (const rm of rowMatches) {
+    const rIdxMatch = rm[1].match(/\sr="(\d+)"/);
+    const rowIdx = rIdxMatch ? parseInt(rIdxMatch[1]) - 1 : rows.length;
+    const rowArr = [];
+    const cellMatches = rm[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g);
+    for (const cm of cellMatches) {
+      const attrs = cm[1]; const inner = cm[2] || '';
+      const refMatch = attrs.match(/\sr="([A-Z]+)\d+"/);
+      const colIdx = refMatch ? colLetterToIndex(refMatch[1]) : rowArr.length;
+      const tMatch = attrs.match(/\st="([^"]+)"/);
+      const sMatch = attrs.match(/\ss="(\d+)"/);
+      const t = tMatch ? tMatch[1] : 'n';
+      const styleIdx = sMatch ? parseInt(sMatch[1]) : -1;
+      const style = styleIdx >= 0 ? styles[styleIdx] : null;
+      let value;
+      if (t === 's') {
+        const vMatch = inner.match(/<v>([\s\S]*?)<\/v>/);
+        value = vMatch ? (sharedStrings[parseInt(vMatch[1])] || '') : '';
+      } else if (t === 'inlineStr') {
+        const tMatches = inner.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g);
+        let txt = ''; for (const tm of tMatches) txt += decodeXmlText(tm[1]);
+        value = txt;
+      } else if (t === 'str') {
+        const vMatch = inner.match(/<v>([\s\S]*?)<\/v>/);
+        value = vMatch ? decodeXmlText(vMatch[1]) : '';
+      } else if (t === 'b') {
+        const vMatch = inner.match(/<v>([\s\S]*?)<\/v>/);
+        value = vMatch ? (vMatch[1] === '1' ? 'TRUE' : 'FALSE') : '';
+      } else {
+        const vMatch = inner.match(/<v>([\s\S]*?)<\/v>/);
+        if (vMatch) {
+          const num = parseFloat(vMatch[1]);
+          if (style && style.isDate && !isNaN(num)) value = excelSerialToDateStr(num);
+          else value = num;
+        } else value = '';
+      }
+      while (rowArr.length < colIdx) rowArr.push(null);
+      rowArr[colIdx] = value;
+    }
+    while (rows.length < rowIdx) rows.push([]);
+    rows[rowIdx] = rowArr;
+  }
+  return rows;
+}
+
+async function readXlsx(arrayBuffer) {
+  const files = await readZip(arrayBuffer);
+  const td = new TextDecoder('utf-8');
+  const decode = (name) => files[name] ? td.decode(files[name]) : null;
+  const workbookXml = decode('xl/workbook.xml');
+  if (!workbookXml) throw new Error('Not a valid XLSX file (missing workbook.xml)');
+  const sheetTagMatches = [...workbookXml.matchAll(/<sheet\b[^/]*\/>/g)];
+  const sheetNames = sheetTagMatches.map(m => {
+    const nm = m[0].match(/name="([^"]+)"/);
+    return nm ? decodeXmlText(nm[1]) : 'Sheet';
+  });
+  const sharedStrings = parseSharedStrings(decode('xl/sharedStrings.xml'));
+  const styles = parseStyles(decode('xl/styles.xml') || '');
+  const wbRels = decode('xl/_rels/workbook.xml.rels');
+  const relMap = {};
+  if (wbRels) {
+    const rels = wbRels.matchAll(/<Relationship\b([^/>]*)\/>/g);
+    for (const r of rels) {
+      const idM = r[1].match(/Id="([^"]+)"/);
+      const tgM = r[1].match(/Target="([^"]+)"/);
+      if (idM && tgM) relMap[idM[1]] = tgM[1];
+    }
+  }
+  const sheets = {};
+  for (let i = 0; i < sheetTagMatches.length; i++) {
+    const ridM = sheetTagMatches[i][0].match(/r:id="([^"]+)"/);
+    let target = ridM && relMap[ridM[1]] ? relMap[ridM[1]] : `worksheets/sheet${i + 1}.xml`;
+    if (!target.startsWith('xl/')) target = 'xl/' + target.replace(/^\.?\/?/, '');
+    sheets[sheetNames[i]] = parseSheet(decode(target), sharedStrings, styles);
+  }
+  return { SheetNames: sheetNames, Sheets: sheets };
+}
+
+function sheetToJson(sheet, opts = {}) {
+  if (!sheet || sheet.length === 0) return [];
+  const headers = (sheet[0] || []).map(v => v == null ? '' : String(v));
+  const out = [];
+  for (let r = 1; r < sheet.length; r++) {
+    const row = sheet[r] || [];
+    const obj = {}; let allEmpty = true;
+    for (let c = 0; c < headers.length; c++) {
+      const k = headers[c]; if (!k) continue;
+      const v = c < row.length ? row[c] : null;
+      if (v != null && v !== '') allEmpty = false;
+      obj[k] = v == null ? (opts.defval !== undefined ? opts.defval : null) : v;
+    }
+    if (!allEmpty) out.push(obj);
+  }
+  return out;
+}
+
+function aoaToSheetXml(aoa, colWidths, headerStyleId) {
+  const rows = []; let maxCol = 0;
+  for (let r = 0; r < aoa.length; r++) {
+    const row = aoa[r] || [];
+    if (row.length > maxCol) maxCol = row.length;
+    const cells = [];
+    for (let c = 0; c < row.length; c++) {
+      const val = row[c]; if (val == null || val === '') continue;
+      const ref = colIndexToLetter(c) + (r + 1);
+      const styleAttr = (r === 0 && headerStyleId) ? ` s="${headerStyleId}"` : '';
+      if (typeof val === 'number' && !isNaN(val)) {
+        cells.push(`<c r="${ref}"${styleAttr}><v>${val}</v></c>`);
+      } else {
+        cells.push(`<c r="${ref}"${styleAttr} t="inlineStr"><is><t xml:space="preserve">${escapeXml(val)}</t></is></c>`);
+      }
+    }
+    rows.push(`<row r="${r + 1}">${cells.join('')}</row>`);
+  }
+  const dim = aoa.length === 0 ? 'A1' : `A1:${colIndexToLetter(maxCol - 1)}${aoa.length}`;
+  let colsXml = '';
+  if (colWidths && colWidths.length > 0) {
+    const colDefs = colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+    colsXml = `<cols>${colDefs}</cols>`;
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<dimension ref="${dim}"/>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+${colsXml}
+<sheetData>
+${rows.join('\n')}
+</sheetData>
+</worksheet>`;
+}
+
+async function writeXlsx(workbook) {
+  const zip = new ZipWriter();
+  const sheetCount = workbook.sheets.length;
+  let ctXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>`;
+  for (let i = 0; i < sheetCount; i++) {
+    ctXml += `\n<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`;
+  }
+  ctXml += `\n<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+  await zip.add('[Content_Types].xml', ctXml);
+  await zip.add('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`);
+  let wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>`;
+  for (let i = 0; i < sheetCount; i++) {
+    const name = escapeXml(workbook.sheets[i].name).slice(0, 31);
+    wbXml += `\n<sheet name="${name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`;
+  }
+  wbXml += '\n</sheets>\n</workbook>';
+  await zip.add('xl/workbook.xml', wbXml);
+  let wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`;
+  for (let i = 0; i < sheetCount; i++) {
+    wbRels += `\n<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`;
+  }
+  wbRels += `\n<Relationship Id="rId${sheetCount + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+  await zip.add('xl/_rels/workbook.xml.rels', wbRels);
+  // Styles: 0 = default; 1 = bold header (white-on-dark)
+  await zip.add('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+</fonts>
+<fills count="3">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="1"><border/></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="2">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+</styleSheet>`);
+  for (let i = 0; i < sheetCount; i++) {
+    const s = workbook.sheets[i];
+    const headerStyleId = s.styledHeader ? 1 : 0;
+    await zip.add(`xl/worksheets/sheet${i + 1}.xml`, aoaToSheetXml(s.aoa, s.colWidths, headerStyleId));
+  }
+  return zip.finalize();
+}
+
+// CSV parser (handles quoted fields, commas/newlines in quotes, escaped quotes)
+function parseCsv(text) {
+  const rows = []; let row = []; let field = ''; let inQuotes = false; let i = 0;
+  // Strip BOM
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  while (i < text.length) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+        inQuotes = false; i++;
+      } else { field += c; i++; }
+    } else {
+      if (c === '"') { inQuotes = true; i++; }
+      else if (c === ',') { row.push(field); field = ''; i++; }
+      else if (c === '\r') { i++; }
+      else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; }
+      else { field += c; i++; }
+    }
+  }
+  if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+  // Convert numeric strings to numbers where appropriate
+  return rows.map(r => r.map(v => {
+    if (v === '') return null;
+    const n = Number(v);
+    return (!isNaN(n) && /^-?\d+(\.\d+)?$/.test(v.trim())) ? n : v;
+  }));
+}
+
+// Trigger browser download from Uint8Array
+function downloadBlob(bytes, filename, mime) {
+  const blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ============== BROWSER DIAGNOSTICS & SELF-TEST ==============
+function getBrowserDiagnostics() {
+  const checks = {
+    'DecompressionStream (read XLSX)': typeof DecompressionStream !== 'undefined',
+    'CompressionStream (write XLSX)': typeof CompressionStream !== 'undefined',
+    'TextEncoder': typeof TextEncoder !== 'undefined',
+    'TextDecoder': typeof TextDecoder !== 'undefined',
+    'Blob': typeof Blob !== 'undefined',
+    'URL.createObjectURL': typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function',
+    'File.arrayBuffer': typeof File !== 'undefined' && typeof File.prototype.arrayBuffer === 'function',
+    'Promise': typeof Promise !== 'undefined',
+    'async/await': (async () => {})().constructor === Promise,
+  };
+  const allOk = Object.values(checks).every(v => v);
+  return { checks, allOk, userAgent: navigator.userAgent, location: location.protocol + '//' + location.host };
+}
+
+function updateStatusBadge() {
+  const badge = document.getElementById('status-badge');
+  const diag = getBrowserDiagnostics();
+  if (diag.allOk) {
+    badge.innerHTML = 'Tool ready · Runs in your browser';
+    badge.style.background = 'var(--surface)';
+  } else {
+    badge.innerHTML = '⚠ Browser missing features';
+    badge.style.background = 'var(--accent-soft)';
+    badge.style.borderColor = 'var(--accent)';
+    badge.style.color = 'var(--accent)';
+    // Use ::before color
+    const dot = document.createElement('style');
+    dot.textContent = '#status-badge::before { background: var(--accent) !important; }';
+    document.head.appendChild(dot);
+  }
+}
+
+async function runSelfTest() {
+  const list = document.getElementById('selftest-list');
+  const summary = document.getElementById('selftest-summary');
+  const wrapper = document.getElementById('selftest-results');
+  wrapper.classList.remove('hidden');
+  wrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  list.innerHTML = '';
+  summary.innerHTML = '';
+
+  const steps = [];
+  const addStep = (label, status, detail) => {
+    steps.push({ label, status, detail });
+    const icon = status === 'pass' ? '<span style="color:var(--green); font-weight:700;">✓</span>'
+              : status === 'fail' ? '<span style="color:var(--accent); font-weight:700;">✗</span>'
+              : status === 'running' ? '<span class="spinner" style="display:inline-block; vertical-align:middle;"></span>'
+              : '<span>·</span>';
+    list.innerHTML = steps.map(s => {
+      const i = s.status === 'pass' ? '<span style="color:var(--green); font-weight:700;">✓</span>'
+              : s.status === 'fail' ? '<span style="color:var(--accent); font-weight:700;">✗</span>'
+              : '<span class="spinner" style="display:inline-block; vertical-align:middle;"></span>';
+      return `<div style="display:flex; gap:10px; align-items:flex-start;">
+        <span style="width:18px; flex-shrink:0; text-align:center;">${i}</span>
+        <span style="flex:1;"><strong>${escapeHtml(s.label)}</strong>${s.detail ? ` · <span style="color:var(--ink-soft);">${escapeHtml(s.detail)}</span>` : ''}</span>
+      </div>`;
+    }).join('');
+  };
+
+  // Step 1: Browser API detection
+  const diag = getBrowserDiagnostics();
+  for (const [name, ok] of Object.entries(diag.checks)) {
+    addStep(name, ok ? 'pass' : 'fail', ok ? 'available' : 'NOT AVAILABLE');
+  }
+
+  if (!diag.allOk) {
+    summary.innerHTML = `<strong style="color:var(--accent);">⚠ Some browser features are missing.</strong> The tool needs Chrome 80+, Edge 80+, Firefox 113+, or Safari 16.4+ (all from 2023 or earlier).<br><br>Browser: <code style="font-size:11px;">${escapeHtml(diag.userAgent)}</code>`;
+    return;
+  }
+
+  // Step 2: Generate a small XLSX in memory
+  let testBytes;
+  try {
+    testBytes = await writeXlsx({
+      sheets: [{
+        name: 'Test', styledHeader: true,
+        aoa: [
+          ['EID', 'Name', 'Sum Insured'],
+          ['T001', 'Test User One', 500000],
+          ['T002', 'Test User Two', 1000000],
+        ],
+        colWidths: [12, 20, 18],
+      }]
+    });
+    addStep('Generate sample XLSX in memory', 'pass', `${testBytes.length} bytes created`);
+  } catch (e) {
+    addStep('Generate sample XLSX in memory', 'fail', e.message);
+    summary.innerHTML = `<strong style="color:var(--accent);">⚠ Cannot create Excel files.</strong> Error: ${escapeHtml(e.message)}`;
+    return;
+  }
+
+  // Step 3: Read it back
+  try {
+    const wb = await readXlsx(testBytes.buffer);
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const json = sheetToJson(sheet);
+    if (json.length !== 2) throw new Error(`Expected 2 rows, got ${json.length}`);
+    if (json[0].EID !== 'T001') throw new Error(`Expected EID=T001, got ${json[0].EID}`);
+    if (json[1]['Sum Insured'] !== 1000000) throw new Error(`Expected SI=1000000, got ${json[1]['Sum Insured']}`);
+    addStep('Read sample XLSX back', 'pass', 'data round-trips correctly');
+  } catch (e) {
+    addStep('Read sample XLSX back', 'fail', e.message);
+    summary.innerHTML = `<strong style="color:var(--accent);">⚠ Cannot read Excel files.</strong> Error: ${escapeHtml(e.message)}`;
+    return;
+  }
+
+  // Step 4: Trigger a download (small test file)
+  try {
+    downloadBlob(testBytes, 'Reconciler_SelfTest.xlsx',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    addStep('Trigger XLSX download', 'pass', 'check your Downloads folder for "Reconciler_SelfTest.xlsx"');
+  } catch (e) {
+    addStep('Trigger XLSX download', 'fail', e.message);
+    summary.innerHTML = `<strong style="color:var(--accent);">⚠ Download triggered an error: ${escapeHtml(e.message)}</strong>. Your browser or corporate policy may be blocking downloads.`;
+    return;
+  }
+
+  summary.innerHTML = `<strong style="color:var(--green);">✓ All checks passed.</strong> The tool will work on this device. You should see <code>Reconciler_SelfTest.xlsx</code> in your Downloads folder — open it to confirm. If you don't see the download, check whether your browser blocked it (look for a popup or notification).<br><br><span style="color:var(--ink-muted); font-size:12px;">Browser: ${escapeHtml(diag.userAgent.slice(0, 100))}${diag.userAgent.length > 100 ? '…' : ''}</span>`;
+}
+
+function copyDiagnostics() {
+  const diag = getBrowserDiagnostics();
+  const lines = [
+    'Member Reconciler Diagnostics',
+    '============================',
+    `Date: ${new Date().toISOString()}`,
+    `URL: ${diag.location}${location.pathname}`,
+    `User-Agent: ${diag.userAgent}`,
+    '',
+    'Browser API checks:',
+    ...Object.entries(diag.checks).map(([k, v]) => `  ${v ? '[PASS]' : '[FAIL]'} ${k}`),
+    '',
+    `Overall: ${diag.allOk ? 'READY' : 'BLOCKED — missing features'}`,
+  ];
+  const text = lines.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => { const b = document.getElementById('copy-diag-btn'); const o = b.textContent; b.textContent = '✓ Copied'; setTimeout(() => b.textContent = o, 2000); },
+      () => alert(text)
+    );
+  } else {
+    alert(text);
+  }
+}
+
+// Run on page load
+document.addEventListener('DOMContentLoaded', () => {
+  updateStatusBadge();
+  const diag = getBrowserDiagnostics();
+  if (!diag.allOk) {
+    document.getElementById('browser-error').classList.remove('hidden');
+    document.querySelectorAll('#upload-section, #files-section, #results-section').forEach(s => s.style.opacity = '0.4');
+  }
+  // Wire test button
+  const testBtn = document.getElementById('selftest-btn');
+  if (testBtn) {
+    testBtn.onclick = async () => {
+      testBtn.disabled = true;
+      testBtn.textContent = 'Testing…';
+      try { await runSelfTest(); }
+      catch (e) {
+        document.getElementById('selftest-results').classList.remove('hidden');
+        document.getElementById('selftest-summary').innerHTML = `<strong style="color:var(--accent);">Self-test crashed:</strong> ${escapeHtml(e.message)}`;
+      } finally {
+        testBtn.disabled = false;
+        testBtn.textContent = 'Test on this device';
+      }
+    };
+  }
+  const closeBtn = document.getElementById('close-selftest-btn');
+  if (closeBtn) closeBtn.onclick = () => document.getElementById('selftest-results').classList.add('hidden');
+  const copyBtn = document.getElementById('copy-diag-btn');
+  if (copyBtn) copyBtn.onclick = copyDiagnostics;
+});
+</script>
+
+<script>
+// ============== STATE ==============
+const state = {
+  files: [],          // {id, name, sheetName, rows, columns, mapping, benefit, selfOnly}
+  consolidated: null, // {members, benefits, stats, conflicts}
+};
+
+// ============== UTILITIES ==============
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+const norm = (v) => (v == null ? '' : String(v).trim());
+// cleanName trims AND collapses internal whitespace (e.g. "Shikha  Sharma" → "Shikha Sharma")
+const cleanName = (v) => {
+  if (v == null) return '';
+  return String(v).replace(/\s+/g, ' ').trim();
+};
+const normEid = (v) => norm(v).toUpperCase();
+const normEmail = (v) => norm(v).toLowerCase();
+
+const formatINR = (n) => {
+  if (n == null || n === '' || isNaN(n)) return '';
+  const num = Number(n);
+  return '₹ ' + num.toLocaleString('en-IN');
+};
+
+// Short Indian currency format: 300000 → "3L", 1000000 → "10L", 12500000 → "1.25Cr"
+const formatSIShort = (n) => {
+  if (n == null || n === '' || isNaN(n) || Number(n) === 0) return '0';
+  const amt = Number(n);
+  const abs = Math.abs(amt);
+  let val, suffix;
+  if (abs >= 10000000) { val = amt / 10000000; suffix = 'Cr'; }
+  else if (abs >= 100000) { val = amt / 100000; suffix = 'L'; }
+  else if (abs >= 1000) { val = amt / 1000; suffix = 'K'; }
+  else return String(amt);
+  // Trim trailing zeros: 5.00 → "5", 1.50 → "1.5", 1.25 → "1.25"
+  const str = val.toFixed(2).replace(/\.?0+$/, '');
+  return str + suffix;
+};
+
+// Compute Benefit Group label for a member, e.g. "GMC(3L) + GPA(10L)"
+// Uses the order of `benefits` (the order benefits were uploaded) for consistency
+const computeBG = (member, benefits) => {
+  const parts = [];
+  for (const b of benefits) {
+    if (member.benefits[b] !== undefined) {
+      parts.push(`${b}(${formatSIShort(member.benefits[b])})`);
+    }
+  }
+  return parts.length ? parts.join(' + ') : '—';
+};
+
+const escapeHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+// Try to detect a column in headers using a list of patterns
+function detectColumn(headers, patterns) {
+  const lower = headers.map(h => norm(h).toLowerCase());
+  for (const pat of patterns) {
+    const idx = lower.findIndex(h => h === pat);
+    if (idx !== -1) return headers[idx];
+  }
+  for (const pat of patterns) {
+    const idx = lower.findIndex(h => h.includes(pat));
+    if (idx !== -1) return headers[idx];
+  }
+  return null;
+}
+
+const COLUMN_PATTERNS = {
+  eid: ['employee id', 'emp id', 'eid', 'employee no', 'employee number', 'staff id', 'employeeid'],
+  email: ['email address', 'email', 'e-mail'],
+  sumInsured: ['sum insured', 'sum assured', 'si amount', 'sum-insured', 'sumInsured', 'si'],
+  name: ['name', 'employee name', 'full name', 'member name'],
+  phone: ['phone number', 'phone', 'mobile', 'contact', 'mobile no', 'contact number'],
+  dob: ['date of birth', 'dob', 'birth date', 'birthdate'],
+  gender: ['gender', 'sex'],
+  relationship: ['relationship', 'relation', 'relationship with employee'],
+};
+
+function detectMapping(headers) {
+  const m = {};
+  for (const [key, patterns] of Object.entries(COLUMN_PATTERNS)) {
+    m[key] = detectColumn(headers, patterns);
+  }
+  return m;
+}
+
+function guessBenefitFromName(filename) {
+  const n = filename.toUpperCase().replace(/\.[^.]+$/, '');
+  for (const code of ['GMC', 'GPA', 'GTL', 'OPD', 'GHI', 'GTLI', 'EAP', 'COVID']) {
+    if (n.includes(code)) return code;
+  }
+  // fallback: take first word
+  const cleaned = filename.replace(/\.[^.]+$/, '').split(/[\s_\-\.]+/)[0];
+  return cleaned.slice(0, 12) || 'Benefit';
+}
+
+// ============== FILE READING ==============
+async function readFile(file) {
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.csv')) {
+    const text = await file.text();
+    const aoa = parseCsv(text);
+    if (aoa.length === 0) throw new Error('CSV is empty');
+    const json = sheetToJson(aoa, { defval: null });
+    const columns = aoa[0].map(v => v == null ? '' : String(v)).filter(Boolean);
+    return { sheetName: 'CSV', rows: json, columns };
+  }
+  if (lower.endsWith('.xls')) {
+    throw new Error('Old .xls format not supported. Please save as .xlsx and re-upload.');
+  }
+  // Default: .xlsx
+  const buf = await file.arrayBuffer();
+  const wb = await readXlsx(buf);
+  const sheetName = wb.SheetNames[0];
+  const sheet = wb.Sheets[sheetName];
+  const json = sheetToJson(sheet, { defval: null });
+  if (json.length === 0) throw new Error('Sheet is empty');
+  const columns = Object.keys(json[0]);
+  return { sheetName, rows: json, columns };
+}
+
+async function handleFiles(fileList) {
+  const items = Array.from(fileList);
+  for (const file of items) {
+    try {
+      const { sheetName, rows, columns } = await readFile(file);
+      const mapping = detectMapping(columns);
+      const benefit = guessBenefitFromName(file.name);
+      const hasRel = !!mapping.relationship;
+      state.files.push({
+        id: uid(),
+        name: file.name,
+        sheetName, rows, columns,
+        mapping,
+        benefit,
+        selfOnly: hasRel,
+        error: validateFile(mapping, columns),
+      });
+    } catch (err) {
+      state.files.push({
+        id: uid(), name: file.name, sheetName: '', rows: [], columns: [],
+        mapping: {}, benefit: guessBenefitFromName(file.name), selfOnly: false,
+        error: 'Could not read file: ' + err.message,
+      });
+    }
+  }
+  renderFiles();
+}
+
+function validateFile(mapping, columns) {
+  if (!mapping.eid) return 'No Employee ID column detected. Please map manually.';
+  if (!mapping.sumInsured) return 'No Sum Insured column detected. Please map manually.';
+  return null;
+}
+
+// ============== RENDERING — FILES ==============
+function renderFiles() {
+  const list = document.getElementById('files-list');
+  const section = document.getElementById('files-section');
+  if (state.files.length === 0) {
+    section.classList.add('hidden');
+    document.getElementById('results-section').classList.add('hidden');
+    return;
+  }
+  section.classList.remove('hidden');
+
+  list.innerHTML = state.files.map(f => {
+    const colOptions = (selected) => '<option value="">— none —</option>' +
+      f.columns.map(c => `<option value="${escapeHtml(c)}" ${c === selected ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+    const hasRel = !!f.mapping.relationship;
+    const filteredCount = hasRel && f.selfOnly
+      ? f.rows.filter(r => norm(r[f.mapping.relationship]).toLowerCase() === 'self').length
+      : f.rows.length;
+    return `
+    <div class="file-card" data-id="${f.id}">
+      <div class="file-head">
+        <div>
+          <div class="file-name">${escapeHtml(f.name)}</div>
+          <div class="file-meta" style="margin-top:4px;">
+            <span>Sheet: <strong>${escapeHtml(f.sheetName || '—')}</strong></span>
+            <span>Rows: <strong>${f.rows.length}</strong>${hasRel && f.selfOnly && filteredCount !== f.rows.length ? ` <span style="color:var(--ink-muted)">(${filteredCount} after Self filter)</span>` : ''}</span>
+          </div>
+        </div>
+        <button class="remove-btn" data-action="remove" data-id="${f.id}" title="Remove">×</button>
+      </div>
+      <div class="file-controls">
+        <div class="field">
+          <label>Benefit label</label>
+          <input class="benefit" data-field="benefit" data-id="${f.id}" value="${escapeHtml(f.benefit)}" placeholder="GMC, GPA, …">
+        </div>
+        <div class="field">
+          <label>Employee ID column *</label>
+          <select data-field="eid" data-id="${f.id}">${colOptions(f.mapping.eid)}</select>
+        </div>
+        <div class="field">
+          <label>Email column</label>
+          <select data-field="email" data-id="${f.id}">${colOptions(f.mapping.email)}</select>
+        </div>
+        <div class="field">
+          <label>Sum Insured column *</label>
+          <select data-field="sumInsured" data-id="${f.id}">${colOptions(f.mapping.sumInsured)}</select>
+        </div>
+      </div>
+      ${hasRel ? `
+        <div class="file-extra">
+          <label class="checkbox">
+            <input type="checkbox" data-field="selfOnly" data-id="${f.id}" ${f.selfOnly ? 'checked' : ''}>
+            Include only employees (Relationship = Self)
+          </label>
+          <span style="font-size:12px; color:var(--ink-muted);">Detected Relationship column: <code>${escapeHtml(f.mapping.relationship)}</code></span>
+        </div>
+      ` : ''}
+      ${f.error ? `<div class="file-error">⚠ ${escapeHtml(f.error)}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  // wire events
+  list.querySelectorAll('[data-action="remove"]').forEach(b => {
+    b.onclick = () => { state.files = state.files.filter(f => f.id !== b.dataset.id); renderFiles(); };
+  });
+  list.querySelectorAll('select[data-field], input[data-field]').forEach(el => {
+    el.onchange = () => {
+      const f = state.files.find(x => x.id === el.dataset.id);
+      const fld = el.dataset.field;
+      if (fld === 'benefit') f.benefit = el.value.trim() || 'Benefit';
+      else if (fld === 'selfOnly') f.selfOnly = el.checked;
+      else f.mapping[fld] = el.value || null;
+      f.error = validateFile(f.mapping, f.columns);
+      // re-render only the affected card to keep input focus minimal disruption
+      renderFiles();
+    };
+  });
+
+  const btn = document.getElementById('reconcile-btn');
+  const anyError = state.files.some(f => f.error);
+  btn.disabled = anyError || state.files.length === 0;
+}
+
+// ============== RECONCILIATION ==============
+function reconcile() {
+  const benefits = state.files.map(f => f.benefit);
+  // Ensure unique benefit labels — append (1), (2) for duplicates
+  const seen = {};
+  const uniqueBenefits = benefits.map(b => {
+    seen[b] = (seen[b] || 0) + 1;
+    return seen[b] > 1 ? `${b} (${seen[b]})` : b;
+  });
+
+  const memberMap = new Map(); // key: EID → record
+  const conflicts = [];
+
+  state.files.forEach((f, fi) => {
+    const benefit = uniqueBenefits[fi];
+    const m = f.mapping;
+    let rows = f.rows;
+    if (m.relationship && f.selfOnly) {
+      rows = rows.filter(r => norm(r[m.relationship]).toLowerCase() === 'self');
+    }
+    rows.forEach(r => {
+      const eid = normEid(r[m.eid]);
+      if (!eid) return;
+      const email = m.email ? normEmail(r[m.email]) : '';
+      const si = parseFloat(String(r[m.sumInsured]).replace(/[^\d.\-]/g, '')) || 0;
+
+      let rec = memberMap.get(eid);
+      if (!rec) {
+        rec = {
+          eid: norm(r[m.eid]),
+          email: m.email ? norm(r[m.email]) : '',
+          name: m.name ? cleanName(r[m.name]) : '',
+          phone: m.phone ? norm(r[m.phone]) : '',
+          dob: m.dob ? norm(r[m.dob]) : '',
+          gender: m.gender ? norm(r[m.gender]) : '',
+          relationship: m.relationship ? cleanName(r[m.relationship]) : '',
+          benefits: {},   // benefit → sum insured
+        };
+        memberMap.set(eid, rec);
+      } else {
+        // Coalesce missing fields
+        if (!rec.email && m.email) rec.email = norm(r[m.email]);
+        if (!rec.name && m.name) rec.name = cleanName(r[m.name]);
+        if (!rec.phone && m.phone) rec.phone = norm(r[m.phone]);
+        if (!rec.dob && m.dob) rec.dob = norm(r[m.dob]);
+        if (!rec.gender && m.gender) rec.gender = norm(r[m.gender]);
+        if (!rec.relationship && m.relationship) rec.relationship = cleanName(r[m.relationship]);
+        // Email conflict check
+        if (m.email && rec.email && normEmail(rec.email) !== email && email) {
+          conflicts.push({ eid: rec.eid, emailA: rec.email, emailB: norm(r[m.email]), benefit });
+        }
+      }
+      rec.benefits[benefit] = si;
+    });
+  });
+
+  const members = Array.from(memberMap.values()).map(rec => {
+    const presentIn = uniqueBenefits.filter(b => rec.benefits[b] !== undefined);
+    let status;
+    if (presentIn.length === uniqueBenefits.length) status = uniqueBenefits.length === 1 ? `Only ${uniqueBenefits[0]}` : 'Common (all benefits)';
+    else if (presentIn.length === 1) status = `Only ${presentIn[0]}`;
+    else status = `Partial: ${presentIn.join(' + ')}`;
+    const bg = computeBG(rec, uniqueBenefits);
+    return { ...rec, presentIn, status, bg };
+  });
+
+  // Stats
+  const stats = {
+    totalUnique: members.length,
+    totalFiles: state.files.length,
+    common: members.filter(m => m.presentIn.length === uniqueBenefits.length).length,
+    perBenefit: {},
+    onlyOne: {},
+    sumInsuredTotal: {},
+    bgGroups: [], // [{bg, count, perBenefitSI: {benefit: si}}]
+  };
+  uniqueBenefits.forEach(b => {
+    stats.perBenefit[b] = members.filter(m => m.benefits[b] !== undefined).length;
+    stats.onlyOne[b] = members.filter(m => m.presentIn.length === 1 && m.presentIn[0] === b).length;
+    stats.sumInsuredTotal[b] = members.reduce((s, m) => s + (m.benefits[b] || 0), 0);
+  });
+
+  // Compute Benefit Groups: group members by their BG label
+  const bgMap = new Map();
+  members.forEach(m => {
+    if (!bgMap.has(m.bg)) {
+      const perBenefitSI = {};
+      uniqueBenefits.forEach(b => {
+        perBenefitSI[b] = m.benefits[b] !== undefined ? m.benefits[b] : null;
+      });
+      bgMap.set(m.bg, { bg: m.bg, count: 0, perBenefitSI, presentIn: m.presentIn.slice() });
+    }
+    bgMap.get(m.bg).count++;
+  });
+  // Sort BGs: most common first, then by name
+  stats.bgGroups = Array.from(bgMap.values()).sort((a, b) => {
+    if (a.count !== b.count) return b.count - a.count;
+    return a.bg.localeCompare(b.bg);
+  });
+
+  // Sort members: common first, then partial, then only-X, grouped by BG, then by name
+  members.sort((a, b) => {
+    const order = (m) => {
+      if (m.presentIn.length === uniqueBenefits.length && uniqueBenefits.length > 1) return 0;
+      if (m.presentIn.length > 1) return 1;
+      return 2;
+    };
+    const oa = order(a), ob = order(b);
+    if (oa !== ob) return oa - ob;
+    if (a.bg !== b.bg) return a.bg.localeCompare(b.bg);
+    return (a.name || a.eid).localeCompare(b.name || b.eid);
+  });
+
+  state.consolidated = { members, benefits: uniqueBenefits, stats, conflicts };
+  renderResults();
+}
+
+// ============== RENDERING — RESULTS ==============
+function renderResults() {
+  const sec = document.getElementById('results-section');
+  sec.classList.remove('hidden');
+  sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const { members, benefits, stats, conflicts } = state.consolidated;
+
+  // Alerts
+  const alertsEl = document.getElementById('alerts');
+  alertsEl.innerHTML = '';
+  if (conflicts.length > 0) {
+    alertsEl.innerHTML += `<div class="alert alert-warn"><span>⚠</span><div><strong>Email mismatches detected (${conflicts.length}).</strong> Some employees have the same EID across files but different email addresses. Matched by EID; see "Data Quality" sheet in the download for details.</div></div>`;
+  }
+
+  // Stats
+  const statsEl = document.getElementById('stats');
+  let statsHtml = `
+    <div class="stat accent">
+      <div class="stat-label">Total unique members</div>
+      <div class="stat-value">${stats.totalUnique}</div>
+      <div class="stat-sub">across ${stats.totalFiles} ${stats.totalFiles === 1 ? 'file' : 'files'}</div>
+    </div>`;
+  if (benefits.length > 1) {
+    statsHtml += `
+    <div class="stat">
+      <div class="stat-label">In all ${benefits.length} benefits</div>
+      <div class="stat-value">${stats.common}</div>
+      <div class="stat-sub">${stats.totalUnique > 0 ? Math.round(stats.common / stats.totalUnique * 100) : 0}% of members</div>
+    </div>`;
+  }
+  benefits.forEach(b => {
+    statsHtml += `
+    <div class="stat">
+      <div class="stat-label">${escapeHtml(b)} members</div>
+      <div class="stat-value">${stats.perBenefit[b]}</div>
+      <div class="stat-sub">${stats.onlyOne[b]} only this benefit</div>
+    </div>`;
+  });
+  statsEl.innerHTML = statsHtml;
+
+  // Breakdown chips
+  const breakdownEl = document.getElementById('breakdown');
+  const colors = ['#4A6B3F', '#B8442C', '#C9881C', '#3A4754', '#7B4A87', '#1F6B8C'];
+  let chips = '';
+  if (benefits.length > 1) {
+    chips += `<div class="chip"><span class="dot" style="background:#4A6B3F"></span>Common to all: <strong>${stats.common}</strong></div>`;
+  }
+  benefits.forEach((b, i) => {
+    chips += `<div class="chip"><span class="dot" style="background:${colors[i % colors.length]}"></span>Only ${escapeHtml(b)}: <strong>${stats.onlyOne[b]}</strong></div>`;
+  });
+  breakdownEl.innerHTML = chips;
+
+  // Status filter dropdown
+  const statusFilter = document.getElementById('status-filter');
+  const statuses = Array.from(new Set(members.map(m => m.status))).sort();
+  statusFilter.innerHTML = '<option value="">All statuses</option>' +
+    statuses.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+  // BG filter dropdown — populated from stats.bgGroups (already sorted by count desc)
+  const bgFilter = document.getElementById('bg-filter');
+  bgFilter.innerHTML = '<option value="">All benefit groups</option>' +
+    stats.bgGroups.map(g => `<option value="${escapeHtml(g.bg)}">${escapeHtml(g.bg)} (${g.count})</option>`).join('');
+
+  // Render Benefit Groups table
+  renderBenefitGroups();
+
+  // Render members table
+  renderTable();
+
+  // Wire filters
+  document.getElementById('search-input').oninput = renderTable;
+  document.getElementById('status-filter').onchange = renderTable;
+  document.getElementById('bg-filter').onchange = renderTable;
+
+  // Download note — sheets count: Summary + Consolidated + (Common if >1) + 1-per-benefit + BG Summary + (DQ if conflicts)
+  const sheetCount = 1 + 1 + (benefits.length > 1 ? 1 : 0) + benefits.length + 1 + (conflicts.length > 0 ? 1 : 0);
+  document.getElementById('download-note').textContent = `${members.length} members · ${stats.bgGroups.length} benefit ${stats.bgGroups.length === 1 ? 'group' : 'groups'} · ${sheetCount} sheets`;
+}
+
+function renderBenefitGroups() {
+  const { stats, benefits } = state.consolidated;
+  const sec = document.getElementById('bg-section');
+  const groups = stats.bgGroups;
+  if (groups.length === 0) { sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+
+  document.getElementById('bg-count').textContent = `· ${groups.length} unique ${groups.length === 1 ? 'combination' : 'combinations'}`;
+
+  const totalMembers = groups.reduce((s, g) => s + g.count, 0);
+  const cols = ['Benefit Group', '#', '% of total', ...benefits.map(b => `${b} SI`)];
+  let html = `<table>
+    <thead><tr>${cols.map((c, i) => `<th class="${i >= 3 ? 'num' : (i === 1 || i === 2 ? 'num' : '')}">${escapeHtml(c)}</th>`).join('')}</tr></thead>
+    <tbody>`;
+  groups.forEach((g, i) => {
+    const pct = totalMembers > 0 ? (g.count / totalMembers * 100).toFixed(1) : '0.0';
+    html += `<tr style="cursor:pointer;" onclick="document.getElementById('bg-filter').value='${escapeHtml(g.bg).replace(/'/g, '&#39;')}'; renderTable(); document.getElementById('table-scroll').scrollIntoView({behavior:'smooth',block:'start'});">
+      <td><span style="font-weight:600;">${escapeHtml(g.bg)}</span></td>
+      <td class="num"><strong>${g.count}</strong></td>
+      <td class="num" style="color:var(--ink-soft);">${pct}%</td>
+      ${benefits.map(b => `<td class="num">${g.perBenefitSI[b] != null ? formatINR(g.perBenefitSI[b]) : '<span class="empty-cell">—</span>'}</td>`).join('')}
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('bg-table-scroll').innerHTML = html;
+}
+
+function renderTable() {
+  const { members, benefits } = state.consolidated;
+  const search = document.getElementById('search-input').value.trim().toLowerCase();
+  const status = document.getElementById('status-filter').value;
+  const bg = document.getElementById('bg-filter').value;
+
+  let filtered = members;
+  if (status) filtered = filtered.filter(m => m.status === status);
+  if (bg) filtered = filtered.filter(m => m.bg === bg);
+  if (search) filtered = filtered.filter(m =>
+    (m.name && m.name.toLowerCase().includes(search)) ||
+    (m.eid && m.eid.toLowerCase().includes(search)) ||
+    (m.email && m.email.toLowerCase().includes(search))
+  );
+
+  const limit = 250;
+  const display = filtered.slice(0, limit);
+
+  const cols = ['Employee ID', 'Name', 'Relationship', 'Email', ...benefits.map(b => `${b} SI`), 'Benefit Group', 'Status'];
+  const html = `
+    <table>
+      <thead>
+        <tr>${cols.map((c, i) => `<th class="${i >= 4 && i < 4 + benefits.length ? 'num' : ''}">${escapeHtml(c)}</th>`).join('')}</tr>
+      </thead>
+      <tbody>
+        ${display.map(m => {
+          const statusColor = m.presentIn.length === benefits.length && benefits.length > 1 ? 'var(--green-soft)' :
+                              m.presentIn.length > 1 ? 'var(--amber-soft)' : 'var(--accent-soft)';
+          const statusFg = m.presentIn.length === benefits.length && benefits.length > 1 ? 'var(--green)' :
+                           m.presentIn.length > 1 ? '#7A5510' : 'var(--accent)';
+          return `<tr>
+            <td><code style="font-size:12px;">${escapeHtml(m.eid)}</code></td>
+            <td>${escapeHtml(m.name) || '<span class="empty-cell">—</span>'}</td>
+            <td style="font-size:12px;">${escapeHtml(m.relationship) || '<span class="empty-cell">—</span>'}</td>
+            <td style="font-size:12px; color:var(--ink-soft);">${escapeHtml(m.email) || '<span class="empty-cell">—</span>'}</td>
+            ${benefits.map(b => `<td class="num">${m.benefits[b] !== undefined ? formatINR(m.benefits[b]) : '<span class="empty-cell">—</span>'}</td>`).join('')}
+            <td style="font-size:12px; font-weight:600;">${escapeHtml(m.bg)}</td>
+            <td><span class="pill" style="background:${statusColor}; color:${statusFg};">${escapeHtml(m.status)}</span></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+  document.getElementById('table-scroll').innerHTML = html;
+
+  const foot = document.getElementById('table-foot');
+  foot.innerHTML = `<span>Showing <strong>${display.length}</strong> of <strong>${filtered.length}</strong> filtered (total ${members.length})${filtered.length > limit ? ` · table preview limited to ${limit} rows. Full data is in the download.` : ''}</span><span>Match key: Employee ID</span>`;
+}
+
+// ============== DOWNLOAD ==============
+async function downloadWorkbook() {
+  const { members, benefits, stats, conflicts } = state.consolidated;
+  const sheets = [];
+
+  // ---- Summary sheet ----
+  const summary = [];
+  summary.push(['Member Reconciliation — Summary']);
+  summary.push([]);
+  summary.push(['Generated', new Date().toLocaleString()]);
+  summary.push(['Total unique members', members.length]);
+  summary.push(['Number of benefit files', benefits.length]);
+  summary.push([]);
+  summary.push(['Benefit', 'Member count', 'Only this benefit']);
+  benefits.forEach(b => {
+    summary.push([b, stats.perBenefit[b], stats.onlyOne[b]]);
+  });
+  if (benefits.length > 1) {
+    summary.push([]);
+    summary.push(['Common to all benefits', stats.common]);
+  }
+  if (conflicts.length > 0) {
+    summary.push([]);
+    summary.push(['Data quality flags', conflicts.length, '(see Data Quality sheet)']);
+  }
+  sheets.push({ name: 'Summary', aoa: summary, colWidths: [32, 18, 22] });
+
+  // ---- Benefit Groups sheet ----
+  const bgHeaders = ['Benefit Group', 'Member Count', '% of Total', ...benefits.map(b => `${b} Sum Insured`)];
+  const bgColWidths = [38, 14, 12, ...benefits.map(() => 20)];
+  const bgData = [bgHeaders];
+  const totalMembersForBG = stats.bgGroups.reduce((s, g) => s + g.count, 0);
+  stats.bgGroups.forEach(g => {
+    const pct = totalMembersForBG > 0 ? +(g.count / totalMembersForBG * 100).toFixed(2) : 0;
+    bgData.push([
+      g.bg,
+      g.count,
+      pct / 100,
+      ...benefits.map(b => g.perBenefitSI[b] != null ? g.perBenefitSI[b] : null),
+    ]);
+  });
+  sheets.push({ name: 'Benefit Groups', aoa: bgData, colWidths: bgColWidths, styledHeader: true });
+
+  // ---- Consolidated sheet ----
+  const headers = ['Employee ID', 'Name', 'Relationship', 'Email', 'Phone', 'Date of Birth', 'Gender',
+                   ...benefits.map(b => `${b} Sum Insured`), 'Benefit Group', 'Status', 'Present In'];
+  const headerColWidths = [14, 28, 14, 38, 14, 14, 9, ...benefits.map(() => 18), 32, 24, 22];
+
+  const buildRow = (m) => [
+    m.eid, m.name, m.relationship || '', m.email, m.phone, m.dob, m.gender,
+    ...benefits.map(b => m.benefits[b] !== undefined ? m.benefits[b] : null),
+    m.bg, m.status, m.presentIn.join(' + '),
+  ];
+
+  const consData = [headers];
+  members.forEach(m => consData.push(buildRow(m)));
+  sheets.push({ name: 'Consolidated', aoa: consData, colWidths: headerColWidths, styledHeader: true });
+
+  // ---- Common sheet (only if >1 benefit) ----
+  if (benefits.length > 1) {
+    const commonMembers = members.filter(m => m.presentIn.length === benefits.length);
+    const commonData = [headers, ...commonMembers.map(buildRow)];
+    sheets.push({ name: 'Common (all)', aoa: commonData, colWidths: headerColWidths, styledHeader: true });
+  }
+
+  // ---- Per-benefit "Only X" sheets ----
+  benefits.forEach(b => {
+    const onlyMembers = members.filter(m => m.presentIn.length === 1 && m.presentIn[0] === b);
+    if (onlyMembers.length === 0 && benefits.length === 1) return;
+    const data = [headers, ...onlyMembers.map(buildRow)];
+    let sheetName = `Only ${b}`;
+    if (sheetName.length > 31) sheetName = sheetName.slice(0, 31);
+    sheets.push({ name: sheetName, aoa: data, colWidths: headerColWidths, styledHeader: true });
+  });
+
+  // ---- Data Quality sheet ----
+  if (conflicts.length > 0) {
+    const dq = [['Employee ID', 'Email A (existing)', 'Email B (conflicting)', 'Conflicting benefit']];
+    conflicts.forEach(c => dq.push([c.eid, c.emailA, c.emailB, c.benefit]));
+    sheets.push({ name: 'Data Quality', aoa: dq, colWidths: [14, 38, 38, 18], styledHeader: true });
+  }
+
+  // Generate and download
+  const bytes = await writeXlsx({ sheets });
+  const stamp = new Date().toISOString().slice(0, 10);
+  const tag = benefits.join('_');
+  downloadBlob(bytes, `Member_Reconciliation_${tag}_${stamp}.xlsx`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+// ============== EVENTS ==============
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+fileInput.onchange = (e) => { handleFiles(e.target.files); fileInput.value = ''; };
+['dragenter', 'dragover'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('drag-over'); }));
+['dragleave', 'drop'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('drag-over'); }));
+dropzone.addEventListener('drop', e => {
+  if (e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+});
+
+function showUiError(msg, where) {
+  const target = where || document.getElementById('alerts') || document.body;
+  if (target) {
+    const div = document.createElement('div');
+    div.className = 'alert alert-err';
+    div.style.marginTop = '12px';
+    div.innerHTML = `<span>✗</span><div><strong>Error:</strong> ${escapeHtml(msg)}<br><span style="font-size:12px; color:var(--ink-soft);">If this keeps happening, click "Test on this device" at the top to check what's blocking the tool.</span></div>`;
+    target.appendChild(div);
+    div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => div.remove(), 12000);
+  } else {
+    alert(msg);
+  }
+}
+
+document.getElementById('reconcile-btn').onclick = () => {
+  const btn = document.getElementById('reconcile-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span><span>Reconciling…</span>';
+  setTimeout(() => {
+    try {
+      reconcile();
+    } catch (e) {
+      showUiError('Reconciliation failed: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Reconcile members</span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>';
+    }
+  }, 30);
+};
+
+document.getElementById('reset-btn').onclick = () => {
+  state.files = [];
+  state.consolidated = null;
+  renderFiles();
+  document.getElementById('results-section').classList.add('hidden');
+};
+
+document.getElementById('download-btn').onclick = async () => {
+  const btn = document.getElementById('download-btn');
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span><span>Building workbook…</span>';
+  try {
+    await downloadWorkbook();
+  } catch (e) {
+    showUiError('Could not generate workbook: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+};
+</script>
+</body>
+</html>
